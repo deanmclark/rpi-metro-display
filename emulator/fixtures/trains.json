@@ -1,0 +1,52 @@
+{
+  "Trains": [
+    {
+      "Group": "1",
+      "Line": "OR",
+      "Car": "8",
+      "Destination": "NewCrltn",
+      "DestinationName": "New Carrollton",
+      "Min": "BRD"
+    },
+    {
+      "Group": "1",
+      "Line": "SV",
+      "Car": "6",
+      "Destination": "Largo",
+      "DestinationName": "Downtown Largo",
+      "Min": "4"
+    },
+    {
+      "Group": "1",
+      "Line": "No",
+      "Car": null,
+      "Destination": "ssenger",
+      "DestinationName": "No Passenger",
+      "Min": "12"
+    },
+    {
+      "Group": "2",
+      "Line": "BL",
+      "Car": "6",
+      "Destination": "Frnconia",
+      "DestinationName": "Franconia-Springfield",
+      "Min": "ARR"
+    },
+    {
+      "Group": "2",
+      "Line": "OR",
+      "Car": "8",
+      "Destination": "Vienna",
+      "DestinationName": "Vienna/Fairfax-GMU",
+      "Min": "3"
+    },
+    {
+      "Group": "2",
+      "Line": "SV",
+      "Car": "8",
+      "Destination": "Ashburn",
+      "DestinationName": "Ashburn",
+      "Min": "15"
+    }
+  ]
+}

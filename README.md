@@ -114,6 +114,23 @@ HTTP Status 202
 }
 ```
 
+## Local Emulator
+
+You can test changes without a Raspberry Pi. With Docker running, start the emulator from the project directory:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080 to see the display. The API is on port 5001, for example `curl http://localhost:5001/state`.
+
+- After changing Python code, run `docker compose restart`.
+- Trains and incidents come from `emulator/fixtures/`. Edits to `trains.json` show up within about 5 seconds. Incidents are shown about once a minute. Every station shows the same sample trains.
+- To use live WMATA data instead, run `WMATA_API_KEY=<api-key> docker compose up --build`.
+- If you use a new `rgbmatrix` feature, add it to `emulator/rgbmatrix/`, which only covers what the display uses today. Run its check with `docker compose run --rm emulator python emulator/test_rgbmatrix.py`.
+
+Colors, brightness and flicker are approximate, so check those on the real panels.
+
 ## Hardware
 
 - Raspberry Pi 3B or later

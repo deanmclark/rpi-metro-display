@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Metro display emulator</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 1rem; background: #222; color: #ccc; font-family: sans-serif; }
+  canvas { width: 96vw; background: #000; }
+</style>
+<canvas role="img" aria-label="Emulated LED matrix"></canvas>
+<div id="status" role="status">Connecting…</div>
+<script>
+const DOT = 10;
+const canvas = document.querySelector("canvas");
+const context = canvas.getContext("2d");
+const status = document.getElementById("status");
+
+async function refresh() {
+  try {
+    const response = await fetch("/frame");
+    const width = Number(response.headers.get("X-Matrix-Width"));
+    const pixels = new Uint8Array(await response.arrayBuffer());
+    canvas.width = width * DOT;
+    canvas.height = pixels.length / 3 / width * DOT;
+    for (let i = 0; i < pixels.length / 3; i++) {
+      const [r, g, b] = pixels.subarray(i * 3, i * 3 + 3);
+      context.fillStyle = r || g || b ? `rgb(${r},${g},${b})` : "#181818";
+      context.beginPath();
+      context.arc((i % width + 0.5) * DOT, (Math.floor(i / width) + 0.5) * DOT, DOT * 0.42, 0, 2 * Math.PI);
+      context.fill();
+    }
+    status.textContent = `${width} × ${pixels.length / 3 / width}`;
+  } catch (error) {
+    status.textContent = "Display is not running. Check the docker compose logs.";
+  }
+  setTimeout(refresh, 100);
+}
+refresh();
+</script>
+</html>
