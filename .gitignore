@@ -3,6 +3,7 @@ stations.json
 lines.json
 more_incidents.jsonb
 6x10.bdf
+4x6.bdf
 test.py
 *.pyc
 log.txt

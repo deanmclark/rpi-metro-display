@@ -51,4 +51,5 @@ if __name__ == "__main__":
     logging.getLogger().addHandler(logging.StreamHandler())
     print("Emulated display: http://localhost:8080")
     run_script("rpi-metro-display.py", "/tmp/log.txt", api_key, "C01", "1",
-               "/fonts/6x10.bdf", "/tmp/lines.json", "/tmp/stations.json")
+               "/fonts/6x10.bdf", "/tmp/lines.json", "/tmp/stations.json",
+               os.environ.get("THEME", "classic"))

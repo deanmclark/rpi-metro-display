@@ -35,6 +35,19 @@ station_code = None
 direction = None
 stations_file = None
 lines_file = None
+theme = "classic"
+
+THEMES = ("classic", "modern")
+
+# (badge color, badge text color). Values are chosen to stay distinct at pwm_bits = 3.
+BADGE_COLORS = {
+    "RD": ((255, 0, 0), (255, 255, 255)),
+    "OR": ((255, 150, 0), (0, 0, 0)),
+    "YL": ((255, 215, 0), (0, 0, 0)),
+    "GR": ((0, 180, 60), (255, 255, 255)),
+    "BL": ((0, 150, 220), (255, 255, 255)),
+    "SV": ((165, 165, 165), (0, 0, 0)),
+}
 
 def exception_hook(exctype, value, tb):
     logging.error("Uncaught exception!")
@@ -137,7 +150,7 @@ def get_train_data(api_key):
             for train in resp_json['Trains']:
                 if train['Group'] == direction.value.decode('UTF-8'):
                     car = parse_value(train['Car'])
-                    dest = parse_value(train['Destination'])
+                    dest = get_destination(train)
                     line = parse_value(train['Line'])
                     time = parse_value(train['Min'])
                     lines.append(line)
@@ -169,7 +182,7 @@ def get_train_data(api_key):
                     for train in resp_json['Trains']:
                         if train['Group'] == new_direction:
                             car = parse_value(train['Car'])
-                            dest = parse_value(train['Destination'])
+                            dest = get_destination(train)
                             line = parse_value(train['Line'])
                             time = parse_value(train['Min'])
                             lines.append(line)
@@ -183,7 +196,47 @@ def get_train_data(api_key):
 
     return lines, cars, dests, times
 
+def get_destination(train):
+    short_name = parse_value(train['Destination'])
+    if theme != "modern":
+        return short_name
+
+    max_length = 14 # Characters that fit between the badge and the minutes
+    name = parse_value(train['DestinationName']).split("/")[0].replace("Springfield", "Spr.")
+    return name if 0 < len(name) <= max_length else short_name
+
+def draw_modern_display(canvas, font_file, lines, dests, mins):
+    font = graphics.Font()
+    font.LoadFont(font_file)
+    small_font = graphics.Font()
+    small_font.LoadFont(os.path.join(os.path.dirname(font_file), "4x6.bdf"))
+    white = graphics.Color(255, 255, 255)
+
+    canvas.Clear()
+
+    for i, (line, dest, time) in enumerate(zip(lines, dests, mins)):
+        top = i * 11
+        baseline = top + 8
+
+        if line in BADGE_COLORS:
+            badge_color, text_color = BADGE_COLORS[line]
+            for y, inset in enumerate((3, 1, 1, 0, 0, 0, 0, 1, 1, 3)):
+                graphics.DrawLine(canvas, inset, top + y, 10 - inset, top + y, graphics.Color(*badge_color))
+            graphics.DrawText(canvas, font, 3, baseline, graphics.Color(*text_color), line[0])
+
+        graphics.DrawText(canvas, font, 14, baseline, white, dest)
+
+        if time.isdigit():
+            graphics.DrawText(canvas, font, 115 - len(time)*6, baseline, white, time)
+            graphics.DrawText(canvas, small_font, 117, baseline, white, "min")
+        else: # ARR, BRD
+            graphics.DrawText(canvas, font, 129 - len(time)*6, baseline, white, time)
+
 def draw_display(canvas, font_file, lines, cars, dests, mins):
+    if theme == "modern":
+        draw_modern_display(canvas, font_file, lines, dests, mins)
+        return
+
     height_delta = 8
     width_delta = 6
 
@@ -544,10 +597,14 @@ def main():
     global direction
     global stations_file
     global lines_file
+    global theme
 
-    if len(sys.argv) != 8:
-        print("Usage rpi-metro-display <log_file> <api_key> <initial_station_code> <initial_direction_code> <font_file> <lines_file> <stations_file>")
+    if len(sys.argv) not in (8, 9) or (len(sys.argv) == 9 and sys.argv[8] not in THEMES):
+        print("Usage rpi-metro-display <log_file> <api_key> <initial_station_code> <initial_direction_code> <font_file> <lines_file> <stations_file> [classic|modern]")
         sys.exit(2)
+
+    if len(sys.argv) == 9:
+        theme = sys.argv[8]
 
     sys.excepthook = exception_hook
     logger = logging.getLogger()

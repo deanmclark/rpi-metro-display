@@ -127,7 +127,8 @@ Open http://localhost:8080 to see the display. The API is on port 5001, for exam
 - After changing Python code, run `docker compose restart`.
 - Trains and incidents come from `emulator/fixtures/`. Edits to `trains.json` show up within about 5 seconds. Incidents are shown about once a minute. Every station shows the same sample trains.
 - To use live WMATA data instead, run `WMATA_API_KEY=<api-key> docker compose up --build`.
-- If you use a new `rgbmatrix` feature, add it to `emulator/rgbmatrix/`, which only covers what the display uses today. Run its check with `docker compose run --rm emulator python emulator/test_rgbmatrix.py`.
+- To see the modern theme, run `THEME=modern docker compose up --build`.
+- If you use a new `rgbmatrix` feature, add it to `emulator/rgbmatrix/`, which only covers what the display uses today. Run its check with `docker compose run --rm emulator python emulator/test_rgbmatrix.py`. The modern theme has a similar check in `emulator/test_modern_theme.py`.
 
 Colors, brightness and flicker are approximate, so check those on the real panels.
 
@@ -284,10 +285,10 @@ python updateStationInfo.py <api-key> stations.json
 
 _NOTE: You can check to see if the downloads worked by running `cat lines.json` or `cat stations.json` to see the contents of the files.
 
-9. Copy the font file from `rpi-rgb-led-matrix` to the current directory.
+9. Copy the font files from `rpi-rgb-led-matrix` to the current directory. `4x6.bdf` is only used by the modern theme, and must be in the same directory as `6x10.bdf`.
 
 ```sh
-cp ../rpi-rgb-led-matrix/fonts/6x10.bdf .
+cp ../rpi-rgb-led-matrix/fonts/{6x10,4x6}.bdf .
 ```
 
 10. Edit the run script
@@ -308,6 +309,8 @@ Change the placeholders in this file to the values that match your setup. For th
 _NOTE: the log file will be created the first time the program runs. As of this writing, you probably won't find the logs very useful._
 
 _NOTE: ordering matters!_
+
+To use the modern theme, which is based on WMATA's newer signs, add `modern` to the end of the command in `run.sh`, after `<stations-file>`. Without it, the display uses the classic theme.
 
 11. Edit `metro-display.service`
 	- Skip this step unless you're either using an OS that isn't DietPi or your `run.sh` script is not in the same location listed in the `ExecStart` line.
