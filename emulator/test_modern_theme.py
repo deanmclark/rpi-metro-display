@@ -28,7 +28,6 @@ options.chain_length = 4
 matrix = RGBMatrix(options=options)
 
 
-BACKGROUND = modern_theme.BACKGROUND
 screen = ModernDisplay(matrix, "/fonts/6x10.bdf")
 
 
@@ -38,7 +37,7 @@ def pixel(x, y):
 
 
 def is_empty(start, end):
-    return all(pixel(x, y) in (BACKGROUND, (0, 0, 0)) for y in range(32) for x in range(start, end))
+    return all(pixel(x, y) == (0, 0, 0) for y in range(32) for x in range(start, end))
 
 
 # "--" is an unidentified train, "No" is a No Passenger train without a car count
@@ -46,7 +45,7 @@ screen.show_trains([("RD", "8", "W" * 12, "88"), ("--", "6", "W" * 12, "88"), ("
 assert is_empty(19, 21), "gap between badge and car count"
 assert is_empty(26, 28), "gap between car count and destination"
 assert is_empty(99, 103), "gap between destination and minutes"
-assert pixel(8, 5) == (255, 0, 0) and pixel(8, 16) == (255, 255, 255) and pixel(8, 27) == BACKGROUND
+assert pixel(8, 5) == (255, 0, 0) and pixel(8, 16) == (255, 255, 255) and pixel(8, 27) == (0, 0, 0)
 assert all(pixel(x, y) == (0, 0, 0) for x in range(128) for y in (10, 21)), "dark line between rows"
 
 

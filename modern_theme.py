@@ -18,7 +18,7 @@ from rgbmatrix import graphics
 import os
 import time
 
-ROW_HEIGHT = 11 # 10 lit pixels and a dark line
+ROW_HEIGHT = 11 # 10 pixels and a gap
 WIDTH = 128
 SLIDE_DELAY = 0.05
 SCROLL_DELAY = 0.02
@@ -27,7 +27,6 @@ SCROLL_DELAY = 0.02
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 GREEN = (0, 230, 0)
-BACKGROUND = (0, 0, 115) # Dimmest blue that lights up
 ALERT_BAR = (200, 200, 200) # Below full white to limit glare and power draw
 
 # (badge color, badge text color)
@@ -126,7 +125,7 @@ class ModernDisplay:
         return lambda top: self._draw_alert(top, message, x)
 
     def _blank_row(self, top):
-        self._fill(0, top, WIDTH, BACKGROUND)
+        pass
 
     def _fill(self, x, top, width, color):
         for y in range(top, top + ROW_HEIGHT - 1):
@@ -146,7 +145,6 @@ class ModernDisplay:
     def _draw_train(self, top, number, line, car, dest, minutes):
         baseline = top + 8
 
-        self._blank_row(top)
         self._text(0, baseline, WHITE, str(number))
         self._line(6, 6, baseline - 1, WHITE)
 
