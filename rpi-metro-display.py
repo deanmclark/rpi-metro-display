@@ -48,6 +48,7 @@ BADGE_COLORS = {
     "BL": ((0, 150, 220), (255, 255, 255)),
     "SV": ((165, 165, 165), (0, 0, 0)),
 }
+UNKNOWN_BADGE_COLORS = ((255, 255, 255), (0, 0, 0))
 
 def exception_hook(exctype, value, tb):
     logging.error("Uncaught exception!")
@@ -201,30 +202,41 @@ def get_destination(train):
     if theme != "modern":
         return short_name
 
-    max_length = 14 # Characters that fit between the badge and the minutes
-    name = parse_value(train['DestinationName']).split("/")[0].replace("Springfield", "Spr.")
+    max_length = 12 # Characters that fit between the car count and the minutes
+    name = parse_value(train['DestinationName']).replace("/", "-").split("-")[0]
     return name if 0 < len(name) <= max_length else short_name
 
-def draw_modern_display(canvas, font_file, lines, dests, mins):
+def draw_modern_display(canvas, font_file, lines, cars, dests, mins):
     font = graphics.Font()
     font.LoadFont(font_file)
     small_font = graphics.Font()
     small_font.LoadFont(os.path.join(os.path.dirname(font_file), "4x6.bdf"))
     white = graphics.Color(255, 255, 255)
+    green = graphics.Color(0, 230, 0)
+    background = graphics.Color(0, 0, 115) # Dimmest blue that lights up at pwm_bits = 3
 
     canvas.Clear()
 
-    for i, (line, dest, time) in enumerate(zip(lines, dests, mins)):
+    for y in range(32):
+        if y % 11 != 10: # Leave a dark line between rows
+            graphics.DrawLine(canvas, 0, y, 127, y, background)
+
+    for i, (line, car, dest, time) in enumerate(zip(lines, cars, dests, mins)):
         top = i * 11
         baseline = top + 8
 
-        if line in BADGE_COLORS:
-            badge_color, text_color = BADGE_COLORS[line]
-            for y, inset in enumerate((3, 1, 1, 0, 0, 0, 0, 1, 1, 3)):
-                graphics.DrawLine(canvas, inset, top + y, 10 - inset, top + y, graphics.Color(*badge_color))
-            graphics.DrawText(canvas, font, 3, baseline, graphics.Color(*text_color), line[0])
+        graphics.DrawText(canvas, font, 0, baseline, white, str(i + 1))
+        graphics.DrawLine(canvas, 6, baseline - 1, 6, baseline - 1, white)
 
-        graphics.DrawText(canvas, font, 14, baseline, white, dest)
+        if line != "No": # No Passenger trains have no line
+            badge_color, text_color = BADGE_COLORS.get(line, UNKNOWN_BADGE_COLORS)
+            letter = line[0] if line in BADGE_COLORS else "?"
+            for y, inset in enumerate((3, 1, 1, 0, 0, 0, 0, 1, 1, 3)):
+                graphics.DrawLine(canvas, 8 + inset, top + y, 18 - inset, top + y, graphics.Color(*badge_color))
+            graphics.DrawText(canvas, font, 11, baseline, graphics.Color(*text_color), letter)
+
+        graphics.DrawText(canvas, font, 21, baseline, green if car == "8" else white, car or "-")
+        graphics.DrawText(canvas, font, 28, baseline, white, dest)
 
         if time.isdigit():
             graphics.DrawText(canvas, font, 115 - len(time)*6, baseline, white, time)
@@ -234,7 +246,7 @@ def draw_modern_display(canvas, font_file, lines, dests, mins):
 
 def draw_display(canvas, font_file, lines, cars, dests, mins):
     if theme == "modern":
-        draw_modern_display(canvas, font_file, lines, dests, mins)
+        draw_modern_display(canvas, font_file, lines, cars, dests, mins)
         return
 
     height_delta = 8
