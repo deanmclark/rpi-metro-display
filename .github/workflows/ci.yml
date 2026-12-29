@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [python3, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.theme }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [classic, modern]
+    env:
+      THEME: ${{ matrix.theme }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker compose build
+
+      - name: Check drawing
+        run: |
+          docker compose run --rm emulator python emulator/test_rgbmatrix.py
+          docker compose run --rm emulator python emulator/test_modern_theme.py
+
+      - name: Run the display
+        run: |
+          docker compose up -d
+          python3 emulator/smoke_test.py "$THEME"
+
+      - name: Check for errors in the log
+        run: |
+          docker compose logs > display.log
+          ! grep -iE 'traceback|error|went wrong' display.log
+
+      - name: Show the log
+        if: failure()
+        run: docker compose logs
