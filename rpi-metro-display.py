@@ -26,6 +26,7 @@ import json
 import logging
 import operator 
 from incidents import get_incidents, draw_incident
+from modern_theme import ModernDisplay, has_departed
 from logging.handlers import TimedRotatingFileHandler, SysLogHandler
 
 app = Flask(__name__)
@@ -38,17 +39,6 @@ lines_file = None
 theme = "classic"
 
 THEMES = ("classic", "modern")
-
-# (badge color, badge text color). Values are chosen to stay distinct at pwm_bits = 3.
-BADGE_COLORS = {
-    "RD": ((255, 0, 0), (255, 255, 255)),
-    "OR": ((255, 150, 0), (0, 0, 0)),
-    "YL": ((255, 215, 0), (0, 0, 0)),
-    "GR": ((0, 180, 60), (255, 255, 255)),
-    "BL": ((0, 150, 220), (255, 255, 255)),
-    "SV": ((165, 165, 165), (0, 0, 0)),
-}
-UNKNOWN_BADGE_COLORS = ((255, 255, 255), (0, 0, 0))
 
 def exception_hook(exctype, value, tb):
     logging.error("Uncaught exception!")
@@ -114,6 +104,54 @@ def run_display(api_key, font_file):
         
         time.sleep(5)
         incidents_check_count += 1
+
+def get_trains(api_key, previous_trains):
+    lines, cars, dests, times = get_train_data(api_key)
+    if lines == None:
+        return previous_trains
+    return list(zip(lines, cars, dests, times))[:3]
+
+def get_station_incidents(api_key):
+    station = get_station_by_code(station_code.value.decode('UTF-8'))
+    if station == None:
+        return []
+    return get_incidents(get_line_codes_from_station(station), api_key)
+
+def run_modern_display(api_key, font_file):
+    max_alert_gap = 180 # Seconds to wait for a train to leave before showing alerts anyway
+    display = ModernDisplay(init_matrix(), font_file)
+    trains = []
+    platform = None
+    last_alert = time.monotonic()
+
+    display.show_trains(trains)
+
+    while True:
+        previous_trains, previous_platform = trains, platform
+        platform = (station_code.value, direction.value)
+        trains = get_trains(api_key, previous_trains)
+        departed = platform == previous_platform and has_departed(previous_trains, trains)
+
+        messages = []
+        if departed or time.monotonic() - last_alert >= max_alert_gap:
+            messages = get_station_incidents(api_key)
+            last_alert = time.monotonic()
+
+        if departed:
+            display.slide_out_departed(previous_trains[0], trains, alert_follows=bool(messages))
+        elif messages:
+            display.raise_alert_bar(trains)
+
+        for message in messages:
+            display.scroll_alert(trains, message)
+            trains = get_trains(api_key, trains)
+
+        if messages:
+            display.lower_alert_bar(trains)
+            last_alert = time.monotonic()
+
+        display.show_trains(trains)
+        time.sleep(5)
 
 def init_matrix():
     options = RGBMatrixOptions()
@@ -206,49 +244,7 @@ def get_destination(train):
     name = parse_value(train['DestinationName']).replace("/", "-").split("-")[0]
     return name if 0 < len(name) <= max_length else short_name
 
-def draw_modern_display(canvas, font_file, lines, cars, dests, mins):
-    font = graphics.Font()
-    font.LoadFont(font_file)
-    small_font = graphics.Font()
-    small_font.LoadFont(os.path.join(os.path.dirname(font_file), "4x6.bdf"))
-    white = graphics.Color(255, 255, 255)
-    green = graphics.Color(0, 230, 0)
-    background = graphics.Color(0, 0, 115) # Dimmest blue that lights up at pwm_bits = 3
-
-    canvas.Clear()
-
-    for y in range(32):
-        if y % 11 != 10: # Leave a dark line between rows
-            graphics.DrawLine(canvas, 0, y, 127, y, background)
-
-    for i, (line, car, dest, time) in enumerate(zip(lines, cars, dests, mins)):
-        top = i * 11
-        baseline = top + 8
-
-        graphics.DrawText(canvas, font, 0, baseline, white, str(i + 1))
-        graphics.DrawLine(canvas, 6, baseline - 1, 6, baseline - 1, white)
-
-        if line != "No": # No Passenger trains have no line
-            badge_color, text_color = BADGE_COLORS.get(line, UNKNOWN_BADGE_COLORS)
-            letter = line[0] if line in BADGE_COLORS else "?"
-            for y, inset in enumerate((3, 1, 1, 0, 0, 0, 0, 1, 1, 3)):
-                graphics.DrawLine(canvas, 8 + inset, top + y, 18 - inset, top + y, graphics.Color(*badge_color))
-            graphics.DrawText(canvas, font, 11, baseline, graphics.Color(*text_color), letter)
-
-        graphics.DrawText(canvas, font, 21, baseline, green if car == "8" else white, car or "-")
-        graphics.DrawText(canvas, font, 28, baseline, white, dest)
-
-        if time.isdigit():
-            graphics.DrawText(canvas, font, 115 - len(time)*6, baseline, white, time)
-            graphics.DrawText(canvas, small_font, 117, baseline, white, "min")
-        else: # ARR, BRD
-            graphics.DrawText(canvas, font, 129 - len(time)*6, baseline, white, time)
-
 def draw_display(canvas, font_file, lines, cars, dests, mins):
-    if theme == "modern":
-        draw_modern_display(canvas, font_file, lines, cars, dests, mins)
-        return
-
     height_delta = 8
     width_delta = 6
 
@@ -637,7 +633,7 @@ def main():
     lines_file = Array(ctypes.c_char, sys.argv[6].encode('UTF-8'))
     stations_file = Array(ctypes.c_char, sys.argv[7].encode('UTF-8'))
     server = Process(target = serve)
-    run_displays = Process(target = run_display, args=(sys.argv[2],sys.argv[5],))
+    run_displays = Process(target = run_modern_display if theme == "modern" else run_display, args=(sys.argv[2],sys.argv[5],))
     server.start()
     run_displays.start()
 

@@ -14,15 +14,11 @@ class RGBMatrixOptions:
     parallel = 1
 
 
-class RGBMatrix:
-    def __init__(self, options):
-        self.width = options.cols * options.chain_length
-        self.height = options.rows * options.parallel
+class FrameCanvas:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
         self.Clear()
-        server = HTTPServer(("0.0.0.0", 8080), self._handler())
-        thread = threading.Thread(target=server.serve_forever)
-        thread.daemon = True
-        thread.start()
 
     def Clear(self):
         self.pixels = bytearray(self.width * self.height * 3)
@@ -31,6 +27,34 @@ class RGBMatrix:
         if 0 <= x < self.width and 0 <= y < self.height:
             offset = (y * self.width + x) * 3
             self.pixels[offset:offset + 3] = bytearray((red, green, blue))
+
+
+class RGBMatrix:
+    def __init__(self, options):
+        self.width = options.cols * options.chain_length
+        self.height = options.rows * options.parallel
+        self._active = self.CreateFrameCanvas()
+        server = HTTPServer(("0.0.0.0", 8080), self._handler())
+        thread = threading.Thread(target=server.serve_forever)
+        thread.daemon = True
+        thread.start()
+
+    @property
+    def pixels(self):
+        return self._active.pixels
+
+    def Clear(self):
+        self._active.Clear()
+
+    def SetPixel(self, x, y, red, green, blue):
+        self._active.SetPixel(x, y, red, green, blue)
+
+    def CreateFrameCanvas(self):
+        return FrameCanvas(self.width, self.height)
+
+    def SwapOnVSync(self, canvas):
+        previous, self._active = self._active, canvas
+        return previous
 
     def _handler(self):
         matrix = self

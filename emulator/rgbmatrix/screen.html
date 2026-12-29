@@ -32,7 +32,7 @@ async function refresh() {
   } catch (error) {
     status.textContent = "Display is not running. Check the docker compose logs.";
   }
-  setTimeout(refresh, 100);
+  setTimeout(refresh, 30);
 }
 refresh();
 </script>

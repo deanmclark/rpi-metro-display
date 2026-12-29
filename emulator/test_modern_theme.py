@@ -1,5 +1,7 @@
 import runpy
 
+import modern_theme
+from modern_theme import ModernDisplay, has_departed
 from rgbmatrix import RGBMatrix, RGBMatrixOptions
 
 display = runpy.run_path("rpi-metro-display.py")
@@ -26,7 +28,8 @@ options.chain_length = 4
 matrix = RGBMatrix(options=options)
 
 
-BACKGROUND = (0, 0, 115)
+BACKGROUND = modern_theme.BACKGROUND
+screen = ModernDisplay(matrix, "/fonts/6x10.bdf")
 
 
 def pixel(x, y):
@@ -39,10 +42,49 @@ def is_empty(start, end):
 
 
 # "--" is an unidentified train, "No" is a No Passenger train without a car count
-display["draw_display"](matrix, "/fonts/6x10.bdf", ["RD", "--", "No"], ["8", "6", ""], ["W" * 12] * 3, ["88"] * 3)
+screen.show_trains([("RD", "8", "W" * 12, "88"), ("--", "6", "W" * 12, "88"), ("No", "", "W" * 12, "88")])
 assert is_empty(19, 21), "gap between badge and car count"
 assert is_empty(26, 28), "gap between car count and destination"
 assert is_empty(99, 103), "gap between destination and minutes"
 assert pixel(8, 5) == (255, 0, 0) and pixel(8, 16) == (255, 255, 255) and pixel(8, 27) == BACKGROUND
 assert all(pixel(x, y) == (0, 0, 0) for x in range(128) for y in (10, 21)), "dark line between rows"
+
+
+def first(minutes, dest="Largo"):
+    return [("SV", "8", dest, minutes)]
+
+
+assert has_departed(first("BRD"), first("4")) and has_departed(first("ARR"), first("4"))
+assert has_departed(first("BRD"), first("ARR")), "the next train is already arriving"
+assert has_departed(first("BRD"), first("BRD", "Vienna"))
+assert not has_departed(first("ARR"), first("BRD")) and not has_departed(first("BRD"), first("BRD"))
+assert not has_departed(first("1"), first("4")), "a delay is not a departure"
+assert not has_departed([], first("BRD")) and not has_departed(first("BRD"), [])
+
+frames = []
+modern_theme.time.sleep = lambda seconds: frames.append(bytes(matrix.pixels))
+before = [("RD", "8", "Gone", "BRD"), ("OR", "8", "Second", "3"), ("SV", "6", "Third", "9")]
+after = [("OR", "8", "Second", "3"), ("SV", "6", "Third", "9"), ("GR", "8", "Fourth", "15")]
+row_bytes = 128 * 3
+
+screen.show_trains(before)
+start = bytes(matrix.pixels)
+screen.show_trains(after)
+end = bytes(matrix.pixels)
+
+screen.slide_out_departed(before[0], after, alert_follows=True)
+assert frames[0] == start
+screen.scroll_alert(after, "Hi")
+assert len(frames) == 11 + 128 - 13 + 12, "scrolls until the last letter is under the icon"
+assert all(frame[:22 * row_bytes] == end[:22 * row_bytes] for frame in frames[11:]), "trains stay put"
+assert frames[11] == frames[-1] != frames[60], "message starts and ends out of sight"
+screen.lower_alert_bar(after)
+assert frames[-1] == end
+
+screen.slide_out_departed(before[0], after, alert_follows=False)
+assert bytes(matrix.pixels) == end
+
+frames.clear()
+screen.raise_alert_bar(before)
+assert all(frame[:22 * row_bytes] == start[:22 * row_bytes] for frame in frames), "a waiting train is not removed"
 print("ok")

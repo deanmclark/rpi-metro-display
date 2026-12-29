@@ -125,7 +125,7 @@ docker compose up --build
 Open http://localhost:8080 to see the display. The API is on port 5001, for example `curl http://localhost:5001/state`.
 
 - After changing Python code, run `docker compose restart`.
-- Trains and incidents come from `emulator/fixtures/`. Edits to `trains.json` show up within about 5 seconds. Incidents are shown about once a minute. Every station shows the same sample trains.
+- Trains and incidents come from `emulator/fixtures/`. Edits to `trains.json` show up within about 5 seconds. Incidents are shown about once a minute, or in the modern theme when the top train leaves. To make a train leave, change its `Min` from `BRD` to a number. Every station shows the same sample trains.
 - To use live WMATA data instead, run `WMATA_API_KEY=<api-key> docker compose up --build`.
 - To see the modern theme, run `THEME=modern docker compose up --build`.
 - If you use a new `rgbmatrix` feature, add it to `emulator/rgbmatrix/`, which only covers what the display uses today. Run its check with `docker compose run --rm emulator python emulator/test_rgbmatrix.py`. The modern theme has a similar check in `emulator/test_modern_theme.py`.
@@ -311,6 +311,8 @@ _NOTE: the log file will be created the first time the program runs. As of this 
 _NOTE: ordering matters!_
 
 To use the modern theme, which is based on WMATA's newer signs, add `modern` to the end of the command in `run.sh`, after `<stations-file>`. Without it, the display uses the classic theme.
+
+In the modern theme, service alerts scroll along the bottom when the top train leaves. If no train leaves for 3 minutes, they are shown anyway.
 
 11. Edit `metro-display.service`
 	- Skip this step unless you're either using an OS that isn't DietPi or your `run.sh` script is not in the same location listed in the `ExecStart` line.
