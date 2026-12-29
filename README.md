@@ -261,7 +261,7 @@ cd ..
 6. Download the metro sign code
 
 ```sh
-git clone https://github.com/kenschneider18/rpi-metro-display.git
+git clone -b python3 https://github.com/deanmclark/rpi-metro-display.git
 ```
 
 7. Download additional Python dependencies
@@ -310,9 +310,7 @@ _NOTE: the log file will be created the first time the program runs. As of this 
 
 _NOTE: ordering matters!_
 
-To use the modern theme, which is based on WMATA's newer signs, add `modern` to the end of the command in `run.sh`, after `<stations-file>`. Without it, the display uses the classic theme.
-
-In the modern theme, service alerts scroll along the bottom when the top train leaves. If no train leaves for 3 minutes, they are shown anyway.
+To use the newer sign design, see [Themes](#themes).
 
 11. Edit `metro-display.service`
 	- Skip this step unless you're either using an OS that isn't DietPi or your `run.sh` script is not in the same location listed in the `ExecStart` line.
@@ -349,6 +347,44 @@ sudo systemctl enable metro-display
 ```
 
 That's it, you now have a working metro display! If you want to be able to have it start and stop on a schedule, or automatically update the stations and lines check out the sections below.
+
+## Themes
+
+| Theme | Design |
+|---|---|
+| `classic` (default) | The original red, amber and green sign. Service alerts take over the whole screen. |
+| `modern` | WMATA's newer signs, with colored line badges and white text. Service alerts scroll along the bottom when the top train leaves, or after 3 minutes if no train leaves. |
+
+To switch a working display to the modern theme:
+
+1. Go to the project directory and get the latest code. The modern theme is on the `python3` branch and needs Python 3.
+
+```sh
+cd /home/dietpi/metro-sign/rpi-metro-display
+git pull
+```
+
+2. Copy the small font into the same directory as `6x10.bdf`
+
+```sh
+cp ../rpi-rgb-led-matrix/fonts/4x6.bdf .
+```
+
+3. Edit `run.sh` and add `modern` to the end of the command, after the stations file
+
+```sh
+python <path-to-rpi-metro-display.py> <path-to-log-file> <wmata-api-key> <station-code> <direction-code> <font-file> <path-to-metro-lines-file> <path-to-metro-stations-file> modern
+```
+
+4. Restart the display
+
+```sh
+sudo systemctl restart metro-display
+```
+
+To go back to the classic theme, remove `modern` from `run.sh` and restart the display.
+
+To preview the modern theme on your computer first, see [Local Emulator](#local-emulator).
 
 ## Auto Start/Stop/Updates
 
